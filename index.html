@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026年工作排班日历</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f5f7fa; color: #333; line-height: 1.6; padding: 10px; max-width: 100%; overflow-x: hidden; }
+        .container { max-width: 800px; margin: 0 auto; padding: 15px; background-color: white; border-radius: 15px; box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08); }
+        header { text-align: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #eaeaea; }
+        h1 { color: #2c3e50; font-size: 1.6rem; margin-bottom: 5px; }
+        .subtitle { color: #7f8c8d; font-size: 0.95rem; }
+        .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 15px 0; padding: 10px; background-color: #f8f9fa; border-radius: 10px; font-size: 0.85rem; }
+        .legend-item { display: flex; align-items: center; margin-right: 10px; }
+        .legend-color { width: 15px; height: 15px; border-radius: 3px; margin-right: 5px; }
+        .month-selector { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding: 10px 5px; }
+        .month-year { font-size: 1.4rem; font-weight: 600; color: #2c3e50; }
+        .nav-btn { background-color: #3498db; color: white; border: none; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; cursor: pointer; transition: all 0.3s; }
+        .nav-btn:hover { background-color: #2980b9; }
+        .calendar { width: 100%; border-collapse: collapse; margin-top: 5px; }
+        .calendar th { background-color: #f1f8ff; color: #3498db; font-weight: 600; padding: 12px 5px; font-size: 0.9rem; text-align: center; }
+        .calendar td { border: 1px solid #eaeaea; height: 65px; padding: 5px; vertical-align: top; width: 14.28%; font-size: 0.9rem; transition: all 0.2s; }
+        .calendar td:hover { background-color: #f9f9f9; }
+        .day-header { font-weight: 600; text-align: right; padding: 3px 5px 0 0; font-size: 0.95rem; }
+        .today .day-header { background-color: #3498db; color: white; border-radius: 50%; display: inline-block; width: 25px; height: 25px; text-align: center; line-height: 25px; margin: 0 0 5px auto; }
+        .shift { font-size: 0.8rem; padding: 3px 6px; border-radius: 4px; margin-top: 3px; text-align: center; font-weight: 600; }
+        .day-off { background-color: #f8f9fa; color: #adb5bd; }
+        .white-two { background-color: #d1ecf1; color: #0c5460; }
+        .white-one { background-color: #d4edda; color: #155724; }
+        .night { background-color: #f8d7da; color: #721c24; }
+        .rest { background-color: #fff3cd; color: #856404; }
+        .weekend { background-color: #f8f9fa; }
+        .holiday { background-color: #f8f9fa; }
+        .makeup-day { background-color: #fff9e6; }
+        footer { margin-top: 20px; text-align: center; color: #7f8c8d; font-size: 0.85rem; padding-top: 15px; border-top: 1px solid #eaeaea; }
+        @media (max-width: 600px) {
+            .calendar th, .calendar td { font-size: 0.8rem; }
+            .calendar td { height: 55px; padding: 3px; }
+            .shift { font-size: 0.7rem; padding: 2px 4px; }
+            .legend { font-size: 0.75rem; }
+            .month-year { font-size: 1.2rem; }
+        }
+        @media (max-width: 400px) {
+            .calendar td { height: 50px; }
+            .shift { font-size: 0.65rem; padding: 1px 3px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>2026年工作排班日历</h1>
+            <div class="subtitle">白二班 → 白一班 → 夜班 → 休息（周末/节假日白班休息）</div>
+        </header>
+        <div class="legend">
+            <div class="legend-item"><div class="legend-color white-two"></div><span>白二班</span></div>
+            <div class="legend-item"><div class="legend-color white-one"></div><span>白一班</span></div>
+            <div class="legend-item"><div class="legend-color night"></div><span>夜班</span></div>
+            <div class="legend-item"><div class="legend-color rest"></div><span>休息</span></div>
+            <div class="legend-item"><div class="legend-color makeup-day"></div><span>调休补班</span></div>
+        </div>
+        <div class="month-selector">
+            <button class="nav-btn" id="prev-month"><i class="fas fa-chevron-left"></i></button>
+            <div class="month-year" id="current-month">2026年1月</div>
+            <button class="nav-btn" id="next-month"><i class="fas fa-chevron-right"></i></button>
+        </div>
+        <table class="calendar" id="calendar">
+            <thead><tr><th>日</th><th>一</th><th>二</th><th>三</th><th>四</th><th>五</th><th>六</th></tr></thead>
+            <tbody id="calendar-body"></tbody>
+        </table>
+        <footer><p>工作排班日历 &copy; 2026</p></footer>
+    </div>
+
+    <script>
+        // ==================== 2026年法定节假日与调休数据 ====================
+        const holidays2026 = {
+            '1': [1, 2, 3], // 元旦放假
+            '2': [15, 16, 17, 18, 19, 20, 21, 22, 23], // 春节放假（2月15-23日）
+            '4': [4, 5, 6], // 清明节放假
+            '5': [1, 2, 3, 4, 5], // 劳动节放假
+            '6': [19, 20, 21], // 端午节放假
+            '9': [25, 26, 27], // 中秋节放假
+            '10': [1, 2, 3, 4, 5, 6, 7] // 国庆节放假
+        };
+
+        // 2026年调休工作日（周末需要补班的日期）- 已修正
+        const makeUpWorkDays2026 = {
+            '1': [4],   // 1月4日(周日)补班
+            '2': [14, 28], // 2月14日(周六)、2月28日(周六)补班
+            '4': [],    // 清明节无调休
+            '5': [9],   // 5月9日(周六)补班
+            '6': [],    // 端午节无调休
+            '9': [20],  // 9月20日(周日)补班
+            '10': [10]  // 10月10日(周六)补班
+        };
+
+        // ==================== 排班系统核心配置 ====================
+        const SHIFT_TYPES = { WHITE_TWO: 'white-two', WHITE_ONE: 'white-one', NIGHT: 'night', REST: 'rest' };
+        const SHIFT_ORDER = [SHIFT_TYPES.WHITE_TWO, SHIFT_TYPES.WHITE_ONE, SHIFT_TYPES.NIGHT, SHIFT_TYPES.REST];
+        const SHIFT_DISPLAY = { [SHIFT_TYPES.WHITE_TWO]: '白二班', [SHIFT_TYPES.WHITE_ONE]: '白一班', [SHIFT_TYPES.NIGHT]: '夜班', [SHIFT_TYPES.REST]: '休息' };
+
+        // 排班起始日：2026年1月13日，星期二，为休息日（REST，索引3）
+        const START_DATE = new Date(2026, 0, 13);
+        const START_SHIFT_INDEX = 3;
+
+        let currentViewDate = new Date(2026, 0, 1);
+
+        // ==================== 核心工具函数 ====================
+        function isSameDay(d1, d2) { 
+            return d1.getFullYear() === d2.getFullYear() && 
+                   d1.getMonth() === d2.getMonth() && 
+                   d1.getDate() === d2.getDate(); 
+        }
+        
+        function isWeekend(date) { 
+            const day = date.getDay(); 
+            return day === 0 || day === 6; 
+        }
+        
+        // 判断是否为法定节假日
+        function isHoliday(date) {
+            const year = date.getFullYear();
+            const month = date.getMonth() + 1;
+            const day = date.getDate();
+            return year === 2026 && holidays2026[month] && holidays2026[month].includes(day);
+        }
+        
+        // 判断是否为调休工作日（周末需要补班）
+        function isMakeUpWorkDay(date) {
+            const year = date.getFullYear();
+            const month = date.getMonth() + 1;
+            const day = date.getDate();
+            return year === 2026 && makeUpWorkDays2026[month] && makeUpWorkDays2026[month].includes(day);
+        }
+        
+        // 判断是否为需要特殊规则的日子（周末且非调休日，或节假日）
+        function isSpecialDay(date) {
+            const isWeekendDay = isWeekend(date);
+            const isMakeUpDay = isMakeUpWorkDay(date);
+            const isHolidayDay = isHoliday(date);
+            
+            // 如果是调休日，即使周末也要正常上班
+            if (isMakeUpDay) return false;
+            // 如果是节假日，适用特殊规则
+            if (isHolidayDay) return true;
+            // 如果是周末且不是调休日，适用特殊规则
+            if (isWeekendDay && !isMakeUpDay) return true;
+            
+            return false;
+        }
+
+        // 计算指定日期的班次（核心算法）
+        function getShiftForDate(targetDate) {
+            const timeDiff = targetDate.getTime() - START_DATE.getTime();
+            const dayDiff = Math.floor(timeDiff / (1000 * 3600 * 24));
+            let shiftIndex = (START_SHIFT_INDEX + dayDiff) % SHIFT_ORDER.length;
+            if (shiftIndex < 0) shiftIndex += SHIFT_ORDER.length;
+            return SHIFT_ORDER[shiftIndex];
+        }
+
+        // 获取最终展示给用户的班次（应用特殊规则）
+        function getDisplayShiftForDate(date) {
+            const originalShift = getShiftForDate(date);
+            const isSpecial = isSpecialDay(date);
+
+            // 特殊规则：周末/节假日，白班强制转为休息，夜班保持不变
+            if (isSpecial) {
+                if (originalShift === SHIFT_TYPES.WHITE_TWO || originalShift === SHIFT_TYPES.WHITE_ONE) {
+                    return SHIFT_TYPES.REST;
+                }
+            }
+            return originalShift;
+        }
+
+        // ==================== 日历生成与渲染 ====================
+        function generateCalendar() {
+            const calendarBody = document.getElementById('calendar-body');
+            calendarBody.innerHTML = '';
+
+            const currentMonth = currentViewDate.getMonth();
+            const currentYear = currentViewDate.getFullYear();
+            document.getElementById('current-month').textContent = `${currentYear}年${currentMonth + 1}月`;
+
+            const firstDay = new Date(currentYear, currentMonth, 1);
+            const firstDayOfWeek = firstDay.getDay();
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+            // 获取今天的日期，用于高亮显示
+            const today = new Date();
+
+            let date = 1;
+            for (let i = 0; i < 6; i++) {
+                const row = document.createElement('tr');
+                for (let j = 0; j < 7; j++) {
+                    const cell = document.createElement('td');
+                    if (i === 0 && j < firstDayOfWeek) {
+                        const prevMonthDays = new Date(currentYear, currentMonth, 0).getDate();
+                        const prevDate = prevMonthDays - firstDayOfWeek + j + 1;
+                        cell.classList.add('day-off');
+                        cell.innerHTML = `<div class="day-header">${prevDate}</div>`;
+                    } else if (date > daysInMonth) {
+                        const nextDate = date - daysInMonth;
+                        cell.classList.add('day-off');
+                        cell.innerHTML = `<div class="day-header">${nextDate}</div>`;
+                        date++;
+                    } else {
+                        const dayDate = new Date(currentYear, currentMonth, date);
+                        const isToday = isSameDay(dayDate, today);
+                        const isSpecial = isSpecialDay(dayDate);
+                        const isMakeUp = isMakeUpWorkDay(dayDate);
+                        const isHolidayDay = isHoliday(dayDate);
+
+                        const dayHeader = document.createElement('div');
+                        dayHeader.className = 'day-header';
+                        dayHeader.textContent = date;
+
+                        if (isToday) cell.classList.add('today');
+                        
+                        // 设置单元格背景样式
+                        if (isMakeUp) {
+                            cell.classList.add('makeup-day');
+                        } else if (isSpecial) {
+                            cell.classList.add(isWeekend(dayDate) ? 'weekend' : 'holiday');
+                        }
+
+                        const displayShift = getDisplayShiftForDate(dayDate);
+                        const shiftElement = document.createElement('div');
+                        shiftElement.className = `shift ${displayShift}`;
+                        shiftElement.textContent = SHIFT_DISPLAY[displayShift];
+
+                        cell.appendChild(dayHeader);
+                        cell.appendChild(shiftElement);
+                        date++;
+                    }
+                    row.appendChild(cell);
+                }
+                calendarBody.appendChild(row);
+                if (date > daysInMonth) break;
+            }
+        }
+
+        // ==================== 事件绑定 ====================
+        document.getElementById('prev-month').addEventListener('click', () => {
+            currentViewDate.setMonth(currentViewDate.getMonth() - 1);
+            generateCalendar();
+        });
+        document.getElementById('next-month').addEventListener('click', () => {
+            currentViewDate.setMonth(currentViewDate.getMonth() + 1);
+            generateCalendar();
+        });
+
+        // 触摸滑动支持
+        let touchStartX = 0;
+        document.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].screenX; });
+        document.addEventListener('touchend', (e) => {
+            const touchEndX = e.changedTouches[0].screenX;
+            const swipeThreshold = 50;
+            if (touchEndX < touchStartX - swipeThreshold) {
+                currentViewDate.setMonth(currentViewDate.getMonth() + 1);
+                generateCalendar();
+            } else if (touchEndX > touchStartX + swipeThreshold) {
+                currentViewDate.setMonth(currentViewDate.getMonth() - 1);
+                generateCalendar();
+            }
+        });
+
+        // 键盘快捷键支持
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') {
+                currentViewDate.setMonth(currentViewDate.getMonth() - 1);
+                generateCalendar();
+            } else if (e.key === 'ArrowRight') {
+                currentViewDate.setMonth(currentViewDate.getMonth() + 1);
+                generateCalendar();
+            }
+        });
+
+        // 初始生成日历
+        generateCalendar();
+    </script>
+</body>
+</html>
